@@ -6097,6 +6097,10 @@ jax = [
     { name = "jax", version = "0.12.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and python_full_version < '3.15'" },
     { name = "optax", marker = "python_full_version < '3.15'" },
 ]
+monitor = [
+    { name = "nvidia-ml-py", marker = "python_full_version < '3.15'" },
+    { name = "psutil", marker = "python_full_version < '3.15'" },
+]
 swanlab = [
     { name = "swanlab", marker = "python_full_version < '3.15'" },
 ]
@@ -6132,6 +6136,7 @@ requires-dist = [
     { name = "memory-profiler", marker = "extra == 'dev'" },
     { name = "minari", extras = ["hdf5"], specifier = ">=0.5.3" },
     { name = "myst-parser", marker = "extra == 'dev'" },
+    { name = "nvidia-ml-py", marker = "extra == 'monitor'" },
     { name = "omegaconf" },
     { name = "opencv-python-headless" },
     { name = "opt-einsum" },
@@ -6140,6 +6145,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=11.3.0" },
     { name = "pre-commit", marker = "extra == 'dev'" },
     { name = "prettytable" },
+    { name = "psutil", marker = "extra == 'monitor'" },
     { name = "pyarrow", specifier = ">=20.0.0" },
     { name = "pylance" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -6168,7 +6174,7 @@ requires-dist = [
     { name = "wandb" },
     { name = "zstandard" },
 ]
-provides-extras = ["jax", "trackio", "swanlab", "deepspeed", "tpu", "dev"]
+provides-extras = ["jax", "trackio", "swanlab", "monitor", "deepspeed", "tpu", "dev"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "stable-pretraining", extras = ["dev"] }]

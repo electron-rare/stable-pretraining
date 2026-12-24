@@ -16,6 +16,7 @@ import threading
 from unittest.mock import MagicMock, patch
 
 import pytest
+from loguru import logger
 
 from stable_pretraining.callbacks.hardware_monitor import HardwareMonitor
 
@@ -148,6 +149,27 @@ class TestGracefulDegradation:
         assert not any(k.startswith("hardware/gpu") for k in sample)
         # But cpu/ram keys still present
         assert "hardware/cpu_percent" in sample
+
+    @pytest.mark.parametrize(
+        ("pynvml", "hinted"),
+        [
+            (None, True),
+            (MagicMock(nvmlInit=MagicMock(side_effect=RuntimeError("no GPU"))), False),
+        ],
+        ids=["import-error", "init-error"],
+    )
+    def test_extra_is_suggested_only_on_import_error(self, pynvml, hinted):
+        cb = HardwareMonitor(interval_seconds=10.0, log_gpu=True)
+        messages = []
+        handler_id = logger.add(messages.append, format="{message}")
+        try:
+            with patch.dict("sys.modules", {"pynvml": pynvml}):
+                cb._init_capabilities()
+        finally:
+            logger.remove(handler_id)
+        text = "".join(messages)
+        assert "pynvml unavailable" in text
+        assert ("stable-pretraining[monitor]" in text) is hinted
 
     def test_log_gpu_false_skips_nvml(self):
         cb = HardwareMonitor(interval_seconds=10.0, log_gpu=False)

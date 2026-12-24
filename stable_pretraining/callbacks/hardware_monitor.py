@@ -206,9 +206,14 @@ class HardwareMonitor(Callback):
                 self._prev_net = psutil.net_io_counters()
             self._prev_ts = time.time()
         except Exception as e:
+            hint = (
+                " Install 'stable-pretraining[monitor]' to enable them."
+                if isinstance(e, ImportError)
+                else ""
+            )
             logging.warning(
                 f"HardwareMonitor: psutil unavailable ({e!r}); CPU/RAM/disk/net "
-                "metrics disabled."
+                f"metrics disabled.{hint}"
             )
             self._psutil = None
 
@@ -225,8 +230,13 @@ class HardwareMonitor(Callback):
             self._nvml = pynvml
             logging.info(f"HardwareMonitor: pynvml found {n} GPU(s).")
         except Exception as e:
+            hint = (
+                " On NVIDIA machines, install 'stable-pretraining[monitor]'."
+                if isinstance(e, ImportError)
+                else ""
+            )
             logging.warning(
-                f"HardwareMonitor: pynvml unavailable ({e!r}); GPU metrics disabled."
+                f"HardwareMonitor: pynvml unavailable ({e!r}); GPU metrics disabled.{hint}"
             )
             self._nvml = None
             self._nvml_handles = []

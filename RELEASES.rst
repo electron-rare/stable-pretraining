@@ -10,6 +10,9 @@ Unreleased
   ``requirements-ci.txt`` moved to ``[tool.uv] constraint-dependencies``, so
   unit tests now run against the locked versions too. ``pip install -e ".[dev]"``
   is unchanged.
+- New ``monitor`` extra (``psutil``, ``nvidia-ml-py``) for the default
+  ``HardwareMonitor`` callback. A plain install provides neither package, so
+  the callback records no metrics without the extra.
 
 **TPU support (experimental)**
 

@@ -104,6 +104,10 @@ trackio = ["trackio", "gradio_client"]
 # init kwargs to ``_init_kwargs`` (dropping ``_swanlab_init``/``_project``);
 # SwanLabLogger resolves both layouts but is developed against >=0.8.
 swanlab = ["swanlab>=0.8.0"]
+# CPU/RAM/disk/network and NVIDIA GPU metrics of the ``HardwareMonitor`` callback
+# (``nvidia-ml-py`` provides the ``pynvml`` module). Missing packages log a
+# warning and disable their metric group.
+monitor = ["psutil", "nvidia-ml-py"]
 # DeepSpeed ZeRO sharding (partial: single-optimizer methods only; FSDP2 is the
 # preferred sharding path and needs no extra dep). Strategy: "deepspeed_stage_3".
 deepspeed = ["deepspeed"]

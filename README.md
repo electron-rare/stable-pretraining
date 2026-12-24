@@ -1048,6 +1048,7 @@ python -m pip install "stable-pretraining[swanlab]"
 python -m pip install "stable-pretraining[jax]"
 python -m pip install "stable-pretraining[deepspeed]"
 python -m pip install "stable-pretraining[tpu]"
+python -m pip install "stable-pretraining[monitor]"
 ```
 
 The default install already includes the vision, dataset, and Lightning
