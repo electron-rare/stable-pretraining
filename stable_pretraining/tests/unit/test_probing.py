@@ -250,6 +250,53 @@ class TestProbingUnit:
         assert len(module.callbacks_modules) == 1
         module.configure_optimizers()
 
+    def test_online_probe_without_metrics_fits(self, tmp_path):
+        """A probe built without ``metrics`` trains and validates."""
+        from lightning.pytorch import Trainer
+        from stable_pretraining.callbacks import OnlineProbe
+        from stable_pretraining import Module
+
+        def forward(self, batch, stage):
+            embedding = self.backbone(batch["x"])
+            return {
+                "embedding": embedding,
+                "label": batch["label"],
+                "loss": embedding.mean(),
+            }
+
+        module = Module(
+            backbone=nn.Linear(2, 4),
+            forward=forward,
+            optim={"optimizer": {"type": "SGD", "lr": 0.1}},
+        )
+        probe = OnlineProbe(
+            module=module,
+            name="test_probe",
+            input="embedding",
+            target="label",
+            probe=nn.Linear(4, 2),
+            loss=nn.CrossEntropyLoss(),
+        )
+        trainer = Trainer(
+            accelerator="cpu",
+            max_steps=1,
+            num_sanity_val_steps=0,
+            logger=False,
+            enable_checkpointing=False,
+            enable_progress_bar=False,
+            enable_model_summary=False,
+            default_root_dir=tmp_path,
+            callbacks=[probe],
+        )
+        data = [{"x": torch.ones(2), "label": i % 2} for i in range(4)]
+        loader = torch.utils.data.DataLoader(data, batch_size=2)
+
+        trainer.fit(module, loader)
+        assert "train/test_probe_loss_step" in trainer.logged_metrics
+
+        # The validation branch reads the metrics too.
+        trainer.validate(module, loader)
+
     def test_online_knn_multilabel_requires_num_classes(self):
         """Test that multi-label mode needs an explicit class count."""
         from stable_pretraining.callbacks import OnlineKNN

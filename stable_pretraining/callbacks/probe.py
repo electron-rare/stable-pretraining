@@ -226,7 +226,12 @@ class OnlineProbe(TrainableCallback):
                 outputs["loss"] = outputs["loss"] + loss
                 scalar_logs[f"train/{callback.name}_loss"] = loss.item()
 
-                my_metrics = self.callbacks_metrics[callback.name]["_train"]
+                # Not registered when the probe has no metrics.
+                my_metrics = (
+                    self.callbacks_metrics[callback.name]["_train"]
+                    if callback.metrics is not None
+                    else {}
+                )
                 for metric_name, metric in my_metrics.items():
                     if callback.log_on == "step":
                         # ``update`` alone gives Lightning no per-batch value to log.
@@ -236,7 +241,12 @@ class OnlineProbe(TrainableCallback):
                     assert f"train/{callback.name}_{metric_name}" not in metric_logs
                     metric_logs[f"train/{callback.name}_{metric_name}"] = metric
             elif stage == "validate":
-                my_metrics = pl_module.callbacks_metrics[callback.name]["_val"]
+                # Not registered when the probe has no metrics.
+                my_metrics = (
+                    pl_module.callbacks_metrics[callback.name]["_val"]
+                    if callback.metrics is not None
+                    else {}
+                )
                 for metric_name, metric in my_metrics.items():
                     try:
                         metric(preds, y)

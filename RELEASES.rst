@@ -630,6 +630,8 @@ Unreleased
   (``simclr``, ``byol``, ``directpred``, ``vicreg``, ``vibcreg``,
   ``barlow_twins``, ``swav``, ``nnclr``) failed on named-view batches under ``Manager``. Only dict entries
   are now treated as views.
+- ``OnlineProbe`` created without ``metrics`` raised ``KeyError`` on the first
+  batch.
 - ``spt run <config> -m`` (SLURM multirun) failed with ``No such option: -m``.
   The docs now use ``spt run`` and the current ``OnlineProbe`` / ``OnlineKNN``
   arguments.
