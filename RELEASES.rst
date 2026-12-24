@@ -604,6 +604,9 @@ Unreleased
 
 **Bug fixes**
 
+- ``HardwareMonitor``, a default callback, could not be pickled
+  (``TypeError: cannot pickle '_thread.lock' object``), so
+  ``strategy="ddp_spawn"`` failed with the default callbacks.
 - Benchmarks and examples: ``RandomSolarize`` ran with ``threshold=0.5`` on
   PIL images, whose pixels range over 0-255, so it inverted almost every pixel
   instead of those above half brightness. The call sites that run before

@@ -12,7 +12,11 @@ Coverage:
 5. Invalid interval is rejected at construction.
 """
 
+import ctypes
+import os
+import pickle
 import threading
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -166,3 +170,63 @@ class TestConstruction:
     def test_rejects_negative_interval(self):
         with pytest.raises(ValueError, match="interval_seconds must be > 0"):
             HardwareMonitor(interval_seconds=-1.0)
+
+
+@pytest.mark.unit
+class TestPickle:
+    """Spawn-based strategies pickle the trainer and its callbacks."""
+
+    def test_pickle_round_trip_while_sampling(self):
+        cb = HardwareMonitor(interval_seconds=0.05, log_gpu=False)
+        trainer = MagicMock()
+        trainer.global_rank = 0
+        cb.setup(trainer, MagicMock(), "fit")
+        # Also set from the polling thread; do it here to avoid a race.
+        cb._init_capabilities()
+        # Stand-ins for the pynvml module and its ctypes handles.
+        cb._nvml, cb._nvml_handles = ctypes, [ctypes.pointer(ctypes.c_int())]
+        try:
+            clone = pickle.loads(pickle.dumps(cb))
+        finally:
+            cb.teardown(trainer, MagicMock(), "fit")
+
+        assert clone.interval_seconds == 0.05
+        assert clone._thread is None
+        assert clone._nvml is None and clone._nvml_handles == []
+        # The copy runs its own sampler.
+        clone._latest = {}
+        clone.setup(trainer, MagicMock(), "fit")
+        deadline = time.monotonic() + 5
+        while not clone._latest and time.monotonic() < deadline:
+            time.sleep(0.01)
+        clone.teardown(trainer, MagicMock(), "fit")
+        assert clone._latest
+        assert clone._thread is None
+
+    def test_ddp_spawn_fit(self, tmp_path, monkeypatch):
+        import torch
+        from lightning.pytorch import Trainer
+        from lightning.pytorch.demos.boring_classes import BoringModel
+
+        if not torch.distributed.is_gloo_available():
+            pytest.skip("Gloo unavailable")
+        for name in list(os.environ):
+            if name.startswith("SLURM_"):
+                monkeypatch.delenv(name)
+        trainer = Trainer(
+            accelerator="cpu",
+            devices=2,
+            strategy="ddp_spawn",
+            max_steps=1,
+            limit_val_batches=0,
+            logger=False,
+            enable_checkpointing=False,
+            enable_progress_bar=False,
+            enable_model_summary=False,
+            default_root_dir=tmp_path,
+            callbacks=[HardwareMonitor(interval_seconds=0.05, log_gpu=False)],
+        )
+
+        trainer.fit(BoringModel())
+
+        assert trainer.state.finished

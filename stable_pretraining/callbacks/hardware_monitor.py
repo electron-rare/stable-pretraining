@@ -110,6 +110,33 @@ class HardwareMonitor(Callback):
         self._prev_net: Optional[Any] = None
         self._prev_ts: Optional[float] = None
 
+    def __getstate__(self):
+        """Return picklable state, without the sampler's runtime objects.
+
+        The lock, event, thread, imported modules and NVML handles cannot be
+        pickled, which broke ``strategy="ddp_spawn"``.
+        """
+        state = self.__dict__.copy()
+        for name in (
+            "_lock",
+            "_stop",
+            "_thread",
+            "_psutil",
+            "_nvml",
+            "_nvml_handles",
+        ):
+            del state[name]
+        return state
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._psutil = None
+        self._nvml = None
+        self._nvml_handles = []
+
     # ------------------------------------------------------------------
     # Lightning hooks
     # ------------------------------------------------------------------
