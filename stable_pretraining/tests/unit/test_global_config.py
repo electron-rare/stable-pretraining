@@ -246,6 +246,16 @@ def test_set_default_callbacks_invalid_key():
         spt_set(default_callbacks={"nonexistent": True})
 
 
+def test_every_default_callback_can_be_disabled():
+    from stable_pretraining.callbacks.factories import (
+        _DEFAULT_CALLBACK_REGISTRY,
+        default,
+    )
+
+    spt_set(default_callbacks={key: False for key in _DEFAULT_CALLBACK_REGISTRY})
+    assert default() == []
+
+
 def test_set_default_callbacks_invalid_value_type():
     with pytest.raises(TypeError, match="must be bool"):
         spt_set(default_callbacks={"logging": "yes"})

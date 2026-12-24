@@ -199,6 +199,7 @@ class _GlobalConfig:
             "slurm_info",
             "unused_params",
             "hf_checkpoint",
+            "hardware_monitor",
         )
         if not isinstance(value, dict):
             raise TypeError(
@@ -387,7 +388,7 @@ def set(
             ``"sklearn_checkpoint"``, ``"wandb_checkpoint"``,
             ``"trackio_checkpoint"``, ``"swanlab_checkpoint"``,
             ``"module_summary"``, ``"slurm_info"``, ``"unused_params"``,
-            ``"hf_checkpoint"``.
+            ``"hf_checkpoint"``, ``"hardware_monitor"``.
         default_loggers: Dict toggling individual default loggers
             on/off.  Keys: ``"registry"`` (SQLite run registry +
             per-step CSV logger — both are added together as a

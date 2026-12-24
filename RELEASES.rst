@@ -624,6 +624,9 @@ Unreleased
   has moved, so relocated caches are no longer marked ``orphaned``.
 - ``spt web``: a nearly constant metric no longer stops the page from drawing its
   charts, and an error in one chart no longer prevents the others from updating.
+- ``spt.set(default_callbacks={"hardware_monitor": False})`` raised
+  ``ValueError``, so the default ``HardwareMonitor`` callback could not be
+  turned off.
 - ``forward._get_views_list`` counted the ``batch_idx`` that
   ``Module.training_step`` injects into every batch as an extra view when
   views were passed as named keys, so the two-view forward functions
