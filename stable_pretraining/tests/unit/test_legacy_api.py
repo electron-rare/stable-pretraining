@@ -37,6 +37,9 @@ def _kind(obj) -> str:
 
 @pytest.mark.parametrize("module_name", sorted(SNAPSHOT))
 def test_legacy_names_resolve(module_name):
+    if module_name == "stable_pretraining.methods._sigreg_triton":
+        # Optional kernel: torch only pulls in triton on Linux.
+        pytest.importorskip("triton")
     module = importlib.import_module(module_name)
     missing, wrong = [], []
     for name, kind in SNAPSHOT[module_name].items():

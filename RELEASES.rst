@@ -636,6 +636,10 @@ Unreleased
 - ``EnvironmentDumpCallback``: when ``python -m pip freeze`` is unavailable
   (e.g. ``uv venv`` without pip), fall back to ``importlib.metadata`` instead
   of recording 0 packages.
+- Unit tests: the two-rank ``LatentViz`` DDP test spawns its ranks instead of
+  forking them, which failed when an accelerator was visible; the DINO
+  visualizer stub builds its random tensors on the module's device; the legacy
+  API check of the Triton kernel is skipped when ``triton`` is not installed.
 
 **Dependencies**
 

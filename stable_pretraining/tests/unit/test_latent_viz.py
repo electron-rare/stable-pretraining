@@ -412,35 +412,56 @@ class _DistributedAudit(pl.Callback):
         )
 
 
-@pytest.mark.skipif(
-    not torch.distributed.is_gloo_available(), reason="Gloo unavailable"
-)
-def test_two_rank_cpu_ddp_handles_warmup_and_idle_projection(tmp_path, monkeypatch):
+def _two_rank_worker(rank, root, port):
     import os
     from lightning.pytorch.strategies import DDPStrategy
+    from stable_pretraining._config import get_config
 
     for name in list(os.environ):
         if name.startswith("SLURM_"):
-            monkeypatch.delenv(name)
+            del os.environ[name]
+    # LOCAL_RANK tells Lightning that the ranks are already launched.
+    os.environ.update(
+        MASTER_ADDR="127.0.0.1",
+        MASTER_PORT=str(port),
+        NODE_RANK="0",
+        LOCAL_RANK=str(rank),
+    )
+    get_config()._cache_dir = root
+    torch.set_num_threads(1)
     model = _model()
     cb = _callback(model, warmup_epochs=1, update_interval=2, plot_interval=1)
     trainer = pl.Trainer(
         accelerator="cpu",
         devices=2,
         strategy=DDPStrategy(
-            start_method="fork",
-            process_group_backend="gloo",
-            find_unused_parameters=False,
+            process_group_backend="gloo", find_unused_parameters=False
         ),
         logger=False,
         enable_checkpointing=False,
         enable_progress_bar=False,
         enable_model_summary=False,
-        default_root_dir=tmp_path,
+        default_root_dir=root,
         callbacks=[cb, _DistributedAudit()],
         max_steps=4,
     )
+    assert trainer.world_size == 2 and trainer.global_rank == rank
     trainer.fit(model, _loader(), _loader())
+
+
+@pytest.mark.skipif(
+    not torch.distributed.is_gloo_available(), reason="Gloo unavailable"
+)
+def test_two_rank_cpu_ddp_handles_warmup_and_idle_projection(tmp_path):
+    import socket
+
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    # Spawned, not forked: when an accelerator is visible, the first backward
+    # pass starts torch's autograd device threads, even for CPU tensors, and
+    # backward then raises in any forked child.
+    torch.multiprocessing.spawn(_two_rank_worker, (str(tmp_path), port), nprocs=2)
     with np.load(tmp_path / "latent_viz_map" / "epoch_0001.npz") as archive:
         assert archive["coordinates"].shape == (16, 2)
         assert np.isfinite(archive["coordinates"]).all()
